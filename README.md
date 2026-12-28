@@ -1,8 +1,15 @@
 # Skyjo_Multiplayer
 Skyjo built in React with online multiplayer. 
 
+
 ```
 Skyjo_Multiplayer
+├─ assets
+│  ├─ hero-CLDdwZDr.png
+│  ├─ index-C6IpkvJX.css
+│  ├─ index-Dln4Oqzp.js
+│  ├─ react-CHdo91hT.svg
+│  └─ vite-BF8QNONU.svg
 ├─ client
 │  └─ src
 │     ├─ App.jsx
