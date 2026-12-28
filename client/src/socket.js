@@ -1,5 +1,5 @@
 import { io } from "socket.io-client";
-const rawURL = import.meta.env.VITE_SERVER_URL || "http://localhost:3001";
+let rawURL = import.meta.env.VITE_SERVER_URL || "http://localhost:3001";
 rawURL = rawURL.trim();
 const SERVER_URL = rawURL.startsWith('http') ? rawURL.replace(/\/+$/,''):'';
 // persistent ID for this browser tab  (to allow for reload and rejoining)
