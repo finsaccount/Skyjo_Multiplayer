@@ -9,6 +9,9 @@ import {
 
 const app = express();
 app.use(cors());
+app.get('/', (req, res) => {
+    res.status(200).send('Skyjo Multiplayer WebSocket Server is running.');
+});
 const server = http.createServer(app);
 const io = new Server(server, {
     cors: {
