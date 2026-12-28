@@ -1,0 +1,157 @@
+import express from 'express';
+import http from 'http';
+import { Server } from 'socket.io';
+import cors from 'cors';
+import {
+    initializeGame, flipInitialCard, drawFromDeck, drawFromDiscard,
+    swapWithBoardCard, discardHeldCard, flipBoardCard, startNextRound
+} from '../shared/utils/skyjoRules.js';
+
+const app = express();
+app.use(cors());
+const server = http.createServer(app);
+const io = new Server(server, {
+    cors: {
+        origin: ["http://localhost:5173", "https://github.io"],
+        methods: ["GET", "POST"]
+    }
+});
+
+const rooms = {};
+
+// Anti-cheat: strip hidden values before sending state to each player
+function sanitizeState(gameState) {
+    const clean = structuredClone(gameState);
+    clean.drawCount = clean.drawPile.length;
+    delete clean.drawPile; // Never send the deck order to clients
+
+    clean.players.forEach(p => {
+        p.grid.flat().forEach(card => {
+            if (!card.isFaceUp) {
+                delete card.value;
+            }
+        });
+    });
+    return clean;
+}
+
+function broadcastGameState(roomId) {
+    const room = rooms[roomId];
+    if (!room || !room.gameState) return;
+    const cleanState = sanitizeState(room.gameState);
+    io.to(roomId).emit('game_update', cleanState);
+}
+
+io.on('connection', (socket) => {
+    const playerId = socket.handshake.auth.playerId;
+
+    socket.on('join_room', ({ roomId, playerName }) => {
+        socket.join(roomId);
+        socket.data.roomId = roomId; // Save roomId on socket for easy lookup on disconnect
+
+        if (!rooms[roomId]) {
+            rooms[roomId] = { players: [], gameState: null, disconnectTimers: {} };
+        }
+        const room = rooms[roomId];
+
+        // 1. Check if this player is reconnecting after a refresh
+        const existingPlayer = room.players.find(p => p.id === playerId);
+        if (existingPlayer) {
+            clearTimeout(room.disconnectTimers[playerId]);
+            delete room.disconnectTimers[playerId];
+            existingPlayer.socketId = socket.id;
+            existingPlayer.disconnected = false;
+
+            io.to(roomId).emit('room_update', room.players);
+            if (room.gameState) {
+                socket.emit('game_update', sanitizeState(room.gameState));
+            }
+            return;
+        }
+
+        // 2. Otherwise, add as a new player (if game hasn't started)
+        if (!room.gameState) {
+            room.players.push({
+                id: playerId,
+                socketId: socket.id,
+                name: playerName,
+                disconnected: false
+            });
+            io.to(roomId).emit('room_update', room.players);
+        }
+    });
+
+    socket.on('disconnect', () => {
+        const roomId = socket.data.roomId;
+        const room = rooms[roomId];
+        if (!room) return;
+
+        const player = room.players.find(p => p.id === playerId);
+        if (!player) return;
+
+        player.disconnected = true;
+        io.to(roomId).emit('room_update', room.players);
+
+        // Give them 30 seconds to refresh and rejoin
+        room.disconnectTimers[playerId] = setTimeout(() => {
+            room.players = room.players.filter(p => p.id !== playerId);
+            delete room.disconnectTimers[playerId];
+
+            if (room.players.length === 0) {
+                delete rooms[roomId]; // Free server memory
+            } else {
+                io.to(roomId).emit('player_left', `${player.name} left the game.`);
+                io.to(roomId).emit('room_update', room.players);
+            }
+        }, 30000);
+    });
+    
+    socket.on('start_game', (roomId) => {
+        const room = rooms[roomId];
+        if (!room || room.players.length < 2) return;
+        room.gameState = initializeGame(room.players);
+        broadcastGameState(roomId);
+    });
+
+    socket.on('player_action', ({ roomId, type, cardId }) => {
+        const room = rooms[roomId];
+        if (!room || !room.gameState) return;
+        const state = room.gameState;
+        const activePlayerId = state.players[state.currentPlayerIndex].id;
+
+        // Only allow actions on your turn (except during SETUP or starting next round)
+        if (state.phase !== "SETUP" && type !== "NEXT_ROUND" && playerId !== activePlayerId) {
+            return;
+        }
+
+        switch (type) {
+            case 'FLIP_INITIAL':
+                room.gameState = flipInitialCard(state, playerId, cardId);
+                break;
+            case 'DRAW_DECK':
+                room.gameState = drawFromDeck(state);
+                break;
+            case 'DRAW_DISCARD':
+                room.gameState = drawFromDiscard(state);
+                break;
+            case 'SWAP_CARD':
+                room.gameState = swapWithBoardCard(state, playerId, cardId);
+                break;
+            case 'DISCARD_HELD':
+                room.gameState = discardHeldCard(state);
+                break;
+            case 'FLIP_BOARD':
+                room.gameState = flipBoardCard(state, playerId, cardId);
+                break;
+            case 'NEXT_ROUND':
+                room.gameState = startNextRound(state);
+                break;
+        }
+
+        broadcastGameState(roomId);
+    });
+    
+});
+
+const PORT = process.env.PORT || 3001;
+server.listen(PORT, () => console.log(`Server running on port ${PORT}`));

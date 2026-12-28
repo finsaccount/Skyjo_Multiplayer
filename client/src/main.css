@@ -1,0 +1,318 @@
+* {
+    box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+}
+
+.game-screen {
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background: #1e272e;
+    color: #f5f6fa;
+    font-family: system-ui, -apple-system, sans-serif;
+    padding: 6px clamp(6px, 1vw, 14px);
+}
+
+.rotate-warning {
+    display: none;
+}
+
+.status-bar {
+    height: clamp(28px, 4.5dvh, 42px);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(10px, 3vw, 32px);
+    border-radius: 8px;
+    background: #2f3640;
+    font-size: clamp(0.75rem, 1.8dvh, 1rem);
+}
+
+.table-matrix {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr) auto minmax(0, 1.12fr);
+    gap: clamp(3px, 0.8dvh, 8px) clamp(4px, 1vw, 14px);
+    align-items: center;
+    justify-items: center;
+}
+
+.seat-opp-1 {
+    grid-area: 1 / 1;
+}
+
+.seat-opp-2 {
+    grid-area: 1 / 2;
+}
+
+.seat-opp-3 {
+    grid-area: 1 / 3;
+}
+
+.center-zone {
+    grid-area: 2 / 1 / 3 / 4;
+    width: 100%;
+}
+
+.seat-opp-4 {
+    grid-area: 3 / 1;
+}
+
+.seat-me {
+    grid-area: 3 / 2;
+}
+
+.seat-opp-5 {
+    grid-area: 3 / 3;
+}
+
+.seat {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.playerBoard {
+    max-width: 100%;
+    max-height: 100%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: clamp(3px, 0.65dvh, 8px);
+    border: 3px solid transparent;
+    border-radius: 10px;
+    background: #2f3640;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.playerBoard.active-turn {
+    border-color: #2ecc71;
+    box-shadow: 0 0 12px rgba(46, 204, 113, 0.45);
+}
+
+.playerBoard p {
+    margin: 0;
+    line-height: 1.05;
+    font-size: clamp(0.65rem, 1.45dvh, 0.95rem);
+    font-weight: 700;
+}
+
+.cardGrid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(3, auto);
+    gap: clamp(2px, 0.45dvh, 5px);
+}
+
+.card {
+    width: clamp(30px, 4.8vw, 58px);
+    aspect-ratio: 3 / 4;
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(0.7rem, 1.8dvh, 1.25rem);
+    font-weight: 800;
+    user-select: none;
+    transition: transform 120ms ease;
+}
+
+.table-matrix.player-count-3 .seat-opp-1 {
+    grid-area: 1 / 1;
+}
+
+.table-matrix.player-count-3 .seat-opp-2 {
+    grid-area: 1 / 3;
+}
+
+.table-matrix.player-count-3 .seat-me {
+    grid-area: 3 / 2;
+}
+
+.table-matrix.two-player {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto minmax(0, 1.15fr);
+}
+
+.table-matrix.two-player .seat-opp-1 {
+    grid-area: 1 / 1;
+}
+
+.table-matrix.two-player .center-zone {
+    grid-area: 2 / 1;
+}
+
+.table-matrix.two-player .seat-me {
+    grid-area: 3 / 1;
+}
+
+.table-matrix.two-player .card {
+    width: clamp(54px, 8vw, 88px);
+    font-size: clamp(1rem, 2.5dvh, 1.65rem);
+}
+
+.CenterBoard {
+    min-height: clamp(62px, 10dvh, 94px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(10px, 3vw, 30px);
+}
+
+.CenterBoard .card {
+    width: clamp(42px, 6.5vw, 72px);
+}
+
+.card.face-down {
+    background: #34495e;
+    color: #bdc3c7;
+    font-size: clamp(0.48rem, 1.2dvh, 0.75rem);
+}
+
+.card.val-negative {
+    background: #2980b9;
+    color: #fff;
+}
+
+.card.val-zero {
+    background: #54a0ff;
+    color: #1e272e;
+}
+
+.card.val-low {
+    background: #2ecc71;
+    color: #1e272e;
+}
+
+.card.val-mid {
+    background: #f1c40f;
+    color: #1e272e;
+}
+
+.card.val-high {
+    background: #e74c3c;
+    color: #fff;
+}
+
+.card.removed {
+    visibility: hidden;
+}
+
+.card.interactive {
+    cursor: pointer;
+    outline: 2px solid #fff;
+}
+
+.card.interactive:hover {
+    transform: translateY(-3px);
+}
+
+.scoreboard-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 500;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    background: rgba(15, 20, 25, 0.92);
+}
+
+.lobby {
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    background: #1e272e;
+    color: #f5f6fa;
+}
+
+.lobby input,
+.lobby button,
+.scoreboard-modal button {
+    min-height: 40px;
+    border-radius: 8px;
+    padding: 8px 14px;
+}
+
+@media (max-width: 700px) and (orientation: portrait) {
+    .rotate-warning {
+        position: fixed;
+        inset: 0;
+        z-index: 999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: #1e272e;
+        text-align: center;
+        font-size: 1.2rem;
+        font-weight: bold;
+    }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+    .game-screen {
+        padding-top: 3px;
+        padding-bottom: 3px;
+    }
+
+    .status-bar {
+        height: 26px;
+    }
+
+    .playerBoard {
+        padding: 2px;
+    }
+
+    .playerBoard p {
+        font-size: 0.62rem;
+    }
+
+    .table-matrix {
+        grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+    }
+
+    .card {
+        width: clamp(28px, 4.4vw, 46px);
+    }
+
+    .table-matrix.two-player .card {
+        width: clamp(48px, 7vw, 70px);
+    }
+
+    .CenterBoard {
+        min-height: 56px;
+    }
+
+    .CenterBoard .card {
+        width: clamp(38px, 5.5vw, 58px);
+    }
+}
