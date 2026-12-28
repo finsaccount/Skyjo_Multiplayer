@@ -1,14 +1,17 @@
 import { io } from "socket.io-client";
-let rawURL = import.meta.env.VITE_SERVER_URL || "http://localhost:3001";
-rawURL = rawURL.trim();
-const SERVER_URL = rawURL.startsWith('http') ? rawURL.replace(/\/+$/,''):'';
-// persistent ID for this browser tab  (to allow for reload and rejoining)
+
+const rawServerUrl = (import.meta.env.VITE_SERVER_URL || "http://localhost:3001").trim();
+const SERVER_URL = rawServerUrl.replace(/\/+$/, "");
+
+// Persistent ID for this browser tab (allows reloading and rejoining the same room)
 let playerId = sessionStorage.getItem("skyjo_player_id");
-if (!playerId){
-    playerId = crypto.randomUUID();
-    sessionStorage.setItem("skyjo_player_id", playerId);
+if (!playerId) {
+  playerId = crypto.randomUUID();
+  sessionStorage.setItem("skyjo_player_id", playerId);
 }
+
 export const socket = io(SERVER_URL, {
-    auth: { playerId } //auto sent on every connect and reconnect 
+  auth: { playerId }, // Automatically sent on every connect and reconnect
 });
+
 export { playerId };
