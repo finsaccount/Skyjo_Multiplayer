@@ -33,7 +33,7 @@ jobs:
       - name: Build
         env:
           VITE_SERVER_URL: ${{ secrets.VITE_SERVER_URL }}
-          VITE_BASE: /Skyjo-Multiplayer/
+          VITE_BASE: /Skyjo_Multiplayer/
         run: npm run build
 
       - name: Upload artifact
