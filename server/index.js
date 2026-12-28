@@ -7,6 +7,10 @@ import {
     swapWithBoardCard, discardHeldCard, flipBoardCard, startNextRound
 } from '../shared/utils/skyjoRules.js';
 
+const allowedOrigins = [
+    "https://localhost:5173",
+    process.env.CLIENT_URL
+].filter(Boolean);
 const app = express();
 app.use(cors());
 app.get('/', (req, res) => {
@@ -15,7 +19,7 @@ app.get('/', (req, res) => {
 const server = http.createServer(app);
 const io = new Server(server, {
     cors: {
-        origin: ["http://localhost:5173", "https://finsaccount.github.io/Skyjo_Multiplayer/"],
+        origin: allowedOrigins,
         methods: ["GET", "POST"]
     }
 });
