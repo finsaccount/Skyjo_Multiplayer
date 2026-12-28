@@ -12,7 +12,7 @@ app.use(cors());
 const server = http.createServer(app);
 const io = new Server(server, {
     cors: {
-        origin: ["http://localhost:5173", "https://github.io"],
+        origin: ["http://localhost:5173", "https://finsaccount.github.io/Skyjo_Multiplayer/"],
         methods: ["GET", "POST"]
     }
 });
