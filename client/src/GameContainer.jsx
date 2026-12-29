@@ -16,12 +16,12 @@ function getCardColorClass(card){
 function getTurnPrompt({ phase, turnStep, isLocalTurn, activePlayerName, drewFromDiscardPile, localFaceUpCount }) {
     if(phase === "SETUP") {
         if(localFaceUpCount < 2) {
-            return 'Reveal 2 starting cards on your gird (${localFaceUpCount}/2 revealed)';
+            return `Reveal 2 starting cards on your grid (${localFaceUpCount}/2 revealed)`;
         }
         return 'Waiting for other players to reveal their starting cards...';
     }
     if(!isLocalTurn) {
-        return 'Waiting for ${activePlayerName} to take their turn...';
+        return `Waiting for ${activePlayerName} to take their turn...`;
     }
     if(turnStep === "DRAW") {
         return 'Choose to draw from the deck or discard pile.';
@@ -291,7 +291,7 @@ function GameContainer(){
     const isLocalTurn = activePlayer?.id === localPlayer.id;
     const localFaceUpCount = localPlayer.grid.flat().filter((c) => !c.isRemoved && c.isFaceUp).length;
     const handleCardClick = (clickedPlayerId, cardId) => {
-        if (clickedPlayerId !== playerId) return; // Can only click your own board
+        if (clickedPlayerId !== localPlayer.id) return; // Can only click your own board
 
         if (gameState.phase === "SETUP") {
             socket.emit('player_action', { roomId, type: 'FLIP_INITIAL', cardId });

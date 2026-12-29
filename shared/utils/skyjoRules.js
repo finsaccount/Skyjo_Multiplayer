@@ -89,7 +89,7 @@ export function endTurn(nextState) {
         currentPlayer.hadFinishedRound = true;
         nextState.finalTurnsLeft = nextState.players.length - 1;
     } else if (nextState.phase === "FINAL_TURN") {
-        nextState.finalTurnsLeft -= 1;
+        nextState.finalTurnsLeft = (nextState.finalTurnsLeft ?? 1) - 1;
     }
 
     nextState.currentPlayerIndex = (currentIndex + 1) % nextState.players.length;
@@ -256,7 +256,7 @@ export function initializeGame(roomPlayers){
         phase: "SETUP",
         turnStep: "DRAW",
         currentPlayerIndex: 0,
-        finalTurnsLeft: null,
+        finalTurnsLeft: 0,
         drawPile: deck,
         drewFromDiscardPile: false,
         discardPile: [firstDiscard],
