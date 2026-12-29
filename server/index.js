@@ -66,19 +66,21 @@ export function computeBotMove(gameState, bot){
     }
     //resolve swap if held<=2, else discard & flip 
     if(gameState.turnStep === "RESOLVE" && gameState.heldCard){
-        if(gameState.heldCard.value<=2){
-            const highestFaceUp = [...faceUpCards].sort((a,b)=>b.value-a.value)[0];
+       const highestFaceUp = [...faceUpCards].sort((a, b) => b.value - a.value)[0];
+        if (gameState.heldCard.value <= 2) {
             const target = highestFaceUp || firstFaceDown;
-            if(target){
+            if (target) {
                 return swapWithBoardCard(gameState, bot.id, target.id);
             }
         }
-        if(!gameState.drewFromDiscardPile){
+        // If drawn from deck, discard it and move to FLIP_ONE
+        if (!gameState.drewFromDiscardPile) {
             return discardHeldCard(gameState);
         }
-        // draw from discard & value > 2, swap into grid 
-        if(firstFaceDown){
-            return flipBoardCard(gameState, bot.id, firstFaceDown.id);
+        // If drawn from discard and value > 2, must swap into grid (cannot discard)
+        const fallbackTarget = highestFaceUp || firstFaceDown;
+        if (fallbackTarget) {
+            return swapWithBoardCard(gameState, bot.id, fallbackTarget.id);
         }
     }
     // flip_one: flip first face-down card
@@ -87,7 +89,9 @@ export function computeBotMove(gameState, bot){
     }
     return gameState;
 }
-
+function getFaceUpCount(player){
+    return player.grid.flat().filter(c=>c.isFaceUp && !c.isRemoved).length;
+}
 function scheduleBotMove(roomId){
     const room = rooms[roomId];
     if(!room?.gameState) return;
@@ -123,8 +127,11 @@ function scheduleBotMove(roomId){
             const nextState = computeBotMove(currentState, bot);
 
             if (nextState !== currentState) {
-            currentRoom.gameState = nextState;
-            broadcastGameState(roomId);
+                currentRoom.gameState = nextState;
+                broadcastGameState(roomId);
+                scheduleBotMove(roomId);
+            }else{
+                console.warn("BOT MOVE PROSUCED NO STATE CHANGE");
             }
 
             scheduleBotMove(roomId);
