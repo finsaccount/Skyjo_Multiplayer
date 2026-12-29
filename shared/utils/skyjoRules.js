@@ -62,60 +62,65 @@ export function flipInitialCard(gameState, playerId, cardId){
     }
     return nextState;
 }
-export function endTurn(nextState){
-    const currentPlayer = nextState.players[nextState.currentPlayerIndex];
-    // checking for 3 matching face up in a column 
-    for(let col=0; col<4; col++){
-        const colCards = [
-            currentPlayer.grid[0][col],
-            currentPlayer.grid[1][col],
-            currentPlayer.grid[2][col]
-            ];
-        if (
-            colCards.every(c => c.isFaceUp && !c.isRemoved) &&
-            colCards[0].value === colCards[1].value &&
-            colCards[1].value === colCards[2].value
-        ) {
-            colCards.forEach(c => {
-                c.isRemoved = true;
-                c.isFaceUp = false;
-                nextState.discardPile.push({ ...c });
-            });
-        }
-    }
-    //check if triggered final turn
+export function endTurn(nextState) {
+  const currentIndex = nextState.currentPlayerIndex;
+  const currentPlayer = nextState.players[currentIndex];
+
+  for (let col = 0; col < 4; col++) {
+    const column = [
+      currentPlayer.grid[0][col],
+      currentPlayer.grid[1][col],
+      currentPlayer.grid[2][col]
+    ];
+
+    const columnComplete =
+      column.every(card => card.isFaceUp && !card.isRemoved);
+
     if (
-        nextState.phase === "PLAYING" && currentPlayer.grid.flat().every(c=>c.isFaceUp || c.isRemoved)
-    ){
-        nextState.phase="FINAL_TURN";
-        currentPlayer.hadFinishedRound = true;
-    
+      columnComplete &&
+      column[0].value === column[1].value &&
+      column[1].value === column[2].value
+    ) {
+      for (const card of column) {
+        card.isRemoved = true;
+        card.isFaceUp = false;
+        nextState.discardPile.push({ ...card });
+      }
     }
-    //ADVANCE TO NEXT PLAYER
+  }
 
-    const nextPlayer = nextState.players[nextState.currentPlayerIndex];
-    if(nextState.phase === "PLAYING" && currentPlayer.grid.flat().every(c=>c.isFaceUp || c.isRemoved)){
-        nextState.phase="FINAL_TURN";
-        nextPlayer.hadFinishedRound = true;
-        nextState.finalTurnsLeft = nextState.players.length - 1; // set the number of final turns left to the number of players minus 1
-    }else if(nextState.phase === "FINAL_TURN"){
-        nextState.finalTurnsLeft -= 1;
-    }
-    nextState.currentPlayerIndex = (nextState.currentPlayerIndex + 1) % nextState.players.length;
-    nextState.turnStep = "DRAW";
-    nextState.drewFromDiscardPile = false;
-    if(nextState.phase === "FINAL_TURN" && nextState.finalTurnsLeft <= 0){
-        nextState.players.forEach(p=>{
-            p.grid.flat().forEach(c=>{
-                if(!c.isRemoved) c.isFaceUp = true;
-            });
-        });
-        return roundScore(nextState);
+  const currentBoardComplete = currentPlayer.grid.flat()
+    .every(card => card.isFaceUp || card.isRemoved);
+
+  if (nextState.phase === "PLAYING" && currentBoardComplete) {
+    nextState.phase = "FINAL_TURN";
+    currentPlayer.hadFinishedRound = true;
+    nextState.finalTurnsLeft = nextState.players.length - 1;
+  } else if (nextState.phase === "FINAL_TURN") {
+    nextState.finalTurnsLeft -= 1;
+  }
+
+  nextState.currentPlayerIndex =
+    (currentIndex + 1) % nextState.players.length;
+  nextState.turnStep = "DRAW";
+  nextState.drewFromDiscardPile = false;
+  nextState.heldCard = null;
+
+  if (
+    nextState.phase === "FINAL_TURN" &&
+    nextState.finalTurnsLeft <= 0
+  ) {
+    for (const player of nextState.players) {
+      for (const card of player.grid.flat()) {
+        if (!card.isRemoved) card.isFaceUp = true;
+      }
     }
 
-    return nextState;
+    return roundScore(nextState);
+  }
+
+  return nextState;
 }
-
 export function drawFromDeck(gameState){
     if(gameState.phase !== "PLAYING" && gameState.phase !== "FINAL_TURN") return gameState;
     if(gameState.turnStep !== "DRAW") return gameState;
@@ -260,6 +265,7 @@ export function initializeGame(roomPlayers){
         phase: "SETUP",
         turnStep: "DRAW",
         currentPlayerIndex: 0,
+        finalTurnsLeft: 0,
         drawPile: deck,
         drewFromDiscardPile: false,
         discardPile: [firstDiscard],
