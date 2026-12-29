@@ -378,8 +378,10 @@ body,
     backdrop-filter: blur(5px);
 }
 
-/* Inner popup card styling — works whether you wrap modal children in a div or style directly */
 .scoreboard-modal > * {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     max-width: 420px;
     width: 100%;
 }
