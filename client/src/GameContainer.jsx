@@ -303,7 +303,7 @@ function GameContainer(){
             }
         }
     };
-    const promptTest = getTurnPrompt({phase:gameState.phase, turnStep: gameState.turnStep, isLocalTurn, activePlayerName: activePlayer?.name||'Player', drewFromDiscardPile: gameState.drewFromDiscardPile, localFaceUpCount});
+    const promptText = getTurnPrompt({phase:gameState.phase, turnStep: gameState.turnStep, isLocalTurn, activePlayerName: activePlayer?.name||'Player', drewFromDiscardPile: gameState.drewFromDiscardPile, localFaceUpCount});
     const activePlayerId = gameState.players[gameState.currentPlayerIndex].id;
     return (
         <div className="game-screen strip-layout">
