@@ -51,13 +51,6 @@ function sanitizeState(gameState) {
     return clean;
 }
 
-function broadcastGameState(roomId) {
-    const room = rooms[roomId];
-    if (!room || !room.gameState) return;
-    const cleanState = sanitizeState(room.gameState);
-    io.to(roomId).emit('game_update', cleanState);
-}
-
 export function computeBotMove(gameState, bot) {
     const botGrid = bot.grid.flat().filter((c) => !c.isRemoved);
     const firstFaceDown = botGrid.find((c) => !c.isFaceUp);
@@ -165,7 +158,7 @@ function scheduleBotMove(roomId) {
             turnStep: currentState.turnStep,
             faceUp: bot.grid.flat().filter((c) => !c.isRemoved && c.isFaceUp).length
         });
-
+        
         const nextState = computeBotMove(currentState, bot);
 
         if (nextState !== currentState) {
@@ -180,6 +173,13 @@ function scheduleBotMove(roomId) {
             });
         }
     }, 650);
+}
+
+function broadcastGameState(roomId) {
+    const room = rooms[roomId];
+    if (!room || !room.gameState) return;
+    const cleanState = sanitizeState(room.gameState);
+    io.to(roomId).emit('game_update', cleanState);
 }
 
 io.on('connection', (socket) => {
@@ -255,14 +255,12 @@ io.on('connection', (socket) => {
 
     socket.on('add_bot', (roomId) => {
         const room = rooms[roomId];
+        if(!room || room.gameState) return;
         console.log("add_bot received", { roomId, roomExists: Boolean(room), hasGame: Boolean(room?.gameState) });
-        if (!room || room.gameState) return;
-
-        const botIndex = room.players.filter((p) => p.isBot).length + 1;
         room.players.push({
             id: `bot_${Date.now()}_${room.players.length}`,
             socketId: null,
-            name: `Bot ${botIndex}`,
+            name: `Bot ${room.players.length}`,
             isBot: true,
             disconnected: false
         });

@@ -5,10 +5,11 @@
 import { createDeck, shuffleDeck } from "./cards.js";
 
 
-function createPlayer(id, name, deck){
+function createPlayer(player, deck){
     return {
-        id: id,
-        name: name, 
+        id: player.id,
+        name: player.name,
+        isBot: Boolean(player.isBot),
         grid: setupGrid(deck),
         roundScore: 0,
         totalScore: 0,
@@ -243,7 +244,7 @@ export function startNextRound(gameState){
 export function initializeGame(roomPlayers){
     const deck = shuffleDeck(createDeck());
     const players = roomPlayers.map((player)=>
-        createPlayer(player.id, player.name, deck)
+        createPlayer(player, deck)
     );
     const firstDiscard = deck.pop();
     firstDiscard.isFaceUp = true;
