@@ -47,7 +47,12 @@ export function computeBotMove(gameState, bot){
     const faceUpCards = botGrid.filter((c)=>c.isFaceUp);
     // SetUp
     if(gameState.phase === "SETUP"){
-        if(!firstFaceDown) return gameState;
+        const faceUpCount = bot.grid.flat()
+        .filter(c => !c.isRemoved && c.isFaceUp)
+        .length;
+        if (faceUpCount >= 2) return gameState;
+        const firstFaceDown = bot.grid.flat().find(c => !c.isRemoved && !c.isFaceUp);
+        if (!firstFaceDown) return gameState;
         return flipInitialCard(gameState, bot.id, firstFaceDown.id);
     }
     if(gameState.phase !== "PLAYING" && gameState.phase !== "FINAL_TURN") return gameState;
@@ -85,34 +90,45 @@ export function computeBotMove(gameState, bot){
 
 function scheduleBotMove(roomId){
     const room = rooms[roomId];
-    if(!room || !room.gameState) return;
+    if(!room?.gameState) return;
     if(room.botTimer){
         clearTimeout(room.botTimer);
         room.botTimer = null;
     }
     const state = room.gameState;
     if(state.phase === "ROUND_OVER" || state.phase === "GAME_OVER") return;
-    let actingBot = null;
+    let botId = null;
     if(state.phase === "SETUP"){
         //finding a bot w/ fewer than 2 face-up cards
-        actingBot = state.players.find(p => p.isBot && p.grid.flat().filter(c => !c.isRemoved && c.isFaceUp).length < 2);
+        const bot = state.players.find(p=>p.isBot && p.grid.flat().filter(c=>c.isFaceUp && !c.isRemoved).length<2);
+        botId = bot?.id ?? null;
     }else{
         const activePlayer = state.players[state.currentPlayerIndex];
-        if(activePlayer && activePlayer.isBot){
-            actingBot = activePlayer;
-        }
+        if(activePlayer?.isBot) botId = activePlayer.id;
     }
-    if(!actingBot) return;
+    if(!botId) return;
     room.botTimer = setTimeout(()=>{
         const currentRoom = rooms[roomId];
-        if(!currentRoom || !currentRoom.gameState) return;
-        const nextState = computeBotMove(currentRoom.gameState, actingBot);
-        if(nextState !== currentRoom.gameState){
+        const currentState = currentRoom?.gameState;
+        if(!currentRoom || !currentState) return;
+        const bot = currentState.players.find(p=>p.id===botId);
+        if(!bot) return;
+            console.log("bot move", {
+                botId,
+                phase: currentState.phase,
+                turnStep: currentState.turnStep,
+                faceUp: bot.grid.flat().filter(c => c.isFaceUp).length
+                });
+
+            const nextState = computeBotMove(currentState, bot);
+
+            if (nextState !== currentState) {
             currentRoom.gameState = nextState;
             broadcastGameState(roomId);
-        }
-        scheduleBotMove(roomId);
-    }, 650);
+            }
+
+            scheduleBotMove(roomId);
+        }, 650);
 }
 function broadcastGameState(roomId) {
     const room = rooms[roomId];
