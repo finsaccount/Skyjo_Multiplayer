@@ -8,7 +8,7 @@ if (!playerId) {
   playerId = crypto.randomUUID();
   sessionStorage.setItem("skyjo_player_id", playerId);
 }
-console.log("socket:", socket.id, "player:", playerId);
+// console.log("socket:", socket.id, "player:", playerId);
 export const socket = io(
   rawServerUrl || "http://localhost:3001",
   { auth: { playerId } }
