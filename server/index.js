@@ -92,7 +92,7 @@ function scheduleBotMove(roomId){
     }
     const state = room.gameState;
     if(state.phase === "ROUND_OVER" || state.phase === "GAME_OVER") return;
-    const actingBot = null;
+    let actingBot = null;
     if(state.phase === "SETUP"){
         //finding a bot w/ fewer than 2 face-up cards
         actingBot = state.players.find(p => p.isBot && p.grid.flat().filter(c => !c.isRemoved && c.isFaceUp).length < 2);
