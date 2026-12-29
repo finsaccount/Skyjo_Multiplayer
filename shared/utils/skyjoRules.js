@@ -73,53 +73,44 @@ export function endTurn(nextState) {
       currentPlayer.grid[2][col]
     ];
 
-    const columnComplete =
-      column.every(card => card.isFaceUp && !card.isRemoved);
+    const matches =
+      column.every(card => card.isFaceUp && !card.isRemoved) && column[0].value === column[1].value && column[1].value === column[2].value;
 
-    if (
-      columnComplete &&
-      column[0].value === column[1].value &&
-      column[1].value === column[2].value
-    ) {
-      for (const card of column) {
+    if (!matches) continue;
+    for (const card of column) {
         card.isRemoved = true;
         card.isFaceUp = false;
-        nextState.discardPile.push({ ...card });
-      }
+        nextState.discardPile.push({ ...card, isRemoved: false, isFaceUp: true});
     }
-  }
-
-  const currentBoardComplete = currentPlayer.grid.flat()
-    .every(card => card.isFaceUp || card.isRemoved);
-
-  if (nextState.phase === "PLAYING" && currentBoardComplete) {
-    nextState.phase = "FINAL_TURN";
-    currentPlayer.hadFinishedRound = true;
-    nextState.finalTurnsLeft = nextState.players.length - 1;
-  } else if (nextState.phase === "FINAL_TURN") {
-    nextState.finalTurnsLeft -= 1;
-  }
-
-  nextState.currentPlayerIndex =
-    (currentIndex + 1) % nextState.players.length;
-  nextState.turnStep = "DRAW";
-  nextState.drewFromDiscardPile = false;
-  nextState.heldCard = null;
-
-  if (
-    nextState.phase === "FINAL_TURN" &&
-    nextState.finalTurnsLeft <= 0
-  ) {
-    for (const player of nextState.players) {
-      for (const card of player.grid.flat()) {
-        if (!card.isRemoved) card.isFaceUp = true;
-      }
+    }
+    const boardComplete = currentPlayer.grid.flat().every(card => card.isRemoved || card.isFaceUp);
+    if(nextState.phase === "PLAYING" && boardComplete){
+        nextState.phase = "FINAL_TURN";
+        currentPlayer.hadFinishedRound = true;
+        nextState.finalTurnsLeft = nextState.players.length - 1;
+    } else if (nextState.phase === "FINAL_TURN") {
+        nextState.finalTurnsLeft -= 1;
     }
 
-    return roundScore(nextState);
-  }
+    nextState.currentPlayerIndex = (currentIndex + 1) % nextState.players.length;
+    nextState.turnStep = "DRAW";
+    nextState.drewFromDiscardPile = false;
+    nextState.heldCard = null;
 
-  return nextState;
+    if (
+        nextState.phase === "FINAL_TURN" &&
+        nextState.finalTurnsLeft <= 0
+    ) {
+        nextState.players.forEach(player => {
+        player.grid.flat().forEach(card => {
+            if (!card.isRemoved) card.isFaceUp = true;
+        });
+        });
+
+        return roundScore(nextState);
+    }
+
+    return nextState;
 }
 export function drawFromDeck(gameState){
     if(gameState.phase !== "PLAYING" && gameState.phase !== "FINAL_TURN") return gameState;
@@ -265,7 +256,7 @@ export function initializeGame(roomPlayers){
         phase: "SETUP",
         turnStep: "DRAW",
         currentPlayerIndex: 0,
-        finalTurnsLeft: 0,
+        finalTurnsLeft: null,
         drawPile: deck,
         drewFromDiscardPile: false,
         discardPile: [firstDiscard],
