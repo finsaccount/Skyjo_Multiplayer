@@ -119,7 +119,17 @@ io.on('connection', (socket) => {
         room.gameState = initializeGame(room.players);
         broadcastGameState(roomId);
     });
-
+    socket.on('add_bot', (roomId) => {
+        const room = rooms[roomId];
+        if (!room || room.gameState) return;
+        room.players.push({
+            id: `bot_${Date.now()}`,
+            socketId: null,
+            name: `Bot ${room.players.length}`,
+            disconnected: false
+        });
+        io.to(roomId).emit('room_update', room.players);
+    });
     socket.on('player_action', ({ roomId, type, cardId }) => {
         const room = rooms[roomId];
         if (!room || !room.gameState) return;

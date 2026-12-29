@@ -275,6 +275,7 @@ function GameContainer(){
                         <ul>{roomPlayers.map(p => <li key={p.id}>{p.name}</li>)}</ul>
                         <div className="lobby-actions">
                             <button onClick={() => socket.emit('start_game', roomId)}>Start Game</button>
+                            <button onClick={()=> socket.emit('add_bot', roomId)}>Add Bot</button>
                             <button type="button" className="ghost-btn" onClick={handleLeaveRoom}>Leave Room</button>
                         </div>
                     </>
