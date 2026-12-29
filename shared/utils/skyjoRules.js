@@ -78,6 +78,7 @@ export function endTurn(nextState){
         ) {
             colCards.forEach(c => {
                 c.isRemoved = true;
+                c.isFaceUp = false;
                 nextState.discardPile.push({ ...c });
             });
         }
@@ -91,14 +92,22 @@ export function endTurn(nextState){
     
     }
     //ADVANCE TO NEXT PLAYER
+
+    const nextPlayer = nextState.players[nextState.currentPlayerIndex];
+    if(nextState.phase === "PLAYING" && currentPlayer.grid.flat().every(c=>c.isFaceUp || c.isRemoved)){
+        nextState.phase="FINAL_TURN";
+        nextPlayer.hadFinishedRound = true;
+        nextState.finalTurnsLeft = nextState.players.length - 1; // set the number of final turns left to the number of players minus 1
+    }else if(nextState.phase === "FINAL_TURN"){
+        nextState.finalTurnsLeft -= 1;
+    }
     nextState.currentPlayerIndex = (nextState.currentPlayerIndex + 1) % nextState.players.length;
     nextState.turnStep = "DRAW";
     nextState.drewFromDiscardPile = false;
-    const nextPlayer = nextState.players[nextState.currentPlayerIndex];
-    if(nextState.phase === "FINAL_TURN" && nextPlayer.hadFinishedRound){
+    if(nextState.phase === "FINAL_TURN" && nextState.finalTurnsLeft <= 0){
         nextState.players.forEach(p=>{
             p.grid.flat().forEach(c=>{
-                c.isFaceUp = true;
+                if(!c.isRemoved) c.isFaceUp = true;
             });
         });
         return roundScore(nextState);
@@ -144,16 +153,17 @@ export function drawFromDiscard(gameState){
 export function swapWithBoardCard(gameState, playerId, cardId){
     if(gameState.turnStep !== "RESOLVE") return gameState;
     const nextState = structuredClone(gameState);
-    const player = nextState.players.find(p=> p.id === playerId);
+    const activePlayer = nextState.players[nextState.currentPlayerIndex];
+    if(!activePlayer || activePlayer.id !== playerId) return gameState;
     if(nextState.drewFromDiscardPile === false && nextState.turnStep === "RESOLVE"){
 
     }
-    for (let r= 0; r<player.grid.length; r++){
-        const c = player.grid[r].findIndex((card)=>card?.id === cardId);
+    for (let r= 0; r<activePlayer.grid.length; r++){
+        const c = activePlayer.grid[r].findIndex((card)=>card?.id === cardId);
         if(c!==-1){
-            const oldCard = player.grid[r][c];
-            player.grid[r][c] =nextState.heldCard;
-            player.grid[r][c].isFaceUp = true;
+            const oldCard = activePlayer.grid[r][c];
+            activePlayer.grid[r][c] =nextState.heldCard;
+            activePlayer.grid[r][c].isFaceUp = true;
             oldCard.isFaceUp = true;
             nextState.discardPile.push(oldCard);
             nextState.heldCard = null;
@@ -165,7 +175,7 @@ export function swapWithBoardCard(gameState, playerId, cardId){
 
 export function discardHeldCard(gameState){
     if (gameState.turnStep!=="RESOLVE") return gameState;
-    if (gameState.drewFromDiscardPile) return gameState;
+    if (gameState.drewFromDiscardPile) return gameState; // must swap a card taken from the discard pile
     const nextState = structuredClone(gameState);
     nextState.discardPile.push(nextState.heldCard);
     nextState.heldCard = null;
@@ -175,11 +185,12 @@ export function discardHeldCard(gameState){
 export function flipBoardCard(gameState, playerId, cardId){
     if(gameState.turnStep !== "FLIP_ONE") return gameState;
     const nextState = structuredClone(gameState);
-    const player = nextState.players.find(p=> p.id === playerId);
-    for (let r= 0; r<player.grid.length; r++){
-        const c = player.grid[r].findIndex((card)=>card?.id === cardId);
+    const activePlayer = nextState.players[nextState.currentPlayerIndex];
+    if(!activePlayer || activePlayer.id !== playerId) return gameState;
+    for (let r= 0; r<activePlayer.grid.length; r++){
+        const c = activePlayer.grid[r].findIndex((card)=>card?.id === cardId);
         if(c!==-1){
-            const targetCard = player.grid[r][c];
+            const targetCard = activePlayer.grid[r][c];
             if(!targetCard.isFaceUp){
                 targetCard.isFaceUp = true;
                 return endTurn(nextState);
@@ -218,6 +229,7 @@ export function currentScorePlayer(player){
 export function startNextRound(gameState){
     const deck = shuffleDeck(createDeck());
     const nextState = structuredClone(gameState);
+    const finisherIndex = nextState.players.findIndex(p=>p.hadFinishedRound);
     nextState.players.forEach((player)=>{
         player.grid = setupGrid(deck);
         player.roundScore = 0;
@@ -227,7 +239,8 @@ export function startNextRound(gameState){
     firstDiscard.isFaceUp = true;
     nextState.phase = "SETUP";
     nextState.turnStep = "DRAW";
-    nextState.currentPlayerIndex = 0;
+    nextState.currentPlayerIndex = finisherIndex !== -1 ? finisherIndex : 0;
+    nextState.finalTurnsLeft = 0;
     nextState.drawPile = deck;
     nextState.discardPile = [firstDiscard];
     nextState.heldCard = null;

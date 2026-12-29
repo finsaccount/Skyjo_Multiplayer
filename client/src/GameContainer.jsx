@@ -49,8 +49,13 @@ function CardGrid({grid, isInteractive, onCardClick}){
         </div>
     )
 }
-function PlayerBoard({player, isCurrentTurn, turnStep, heldCard, onCardClick }){
+function PlayerBoard({player, isCurrentTurn, turnStep, phase, onCardClick }){
     // passing grid data to CardGrid
+    const canInteractWithGrid =
+        isCurrentTurn &&
+        ((phase === "SETUP" && player.grid.flat().filter(c => c.isFaceUp).length < 2) ||
+            ((phase === "PLAYING" || phase === "FINAL_TURN") &&
+                (turnStep === "RESOLVE" || turnStep === "FLIP_ONE")));    
     return (
         <div 
             className={`playerBoard ${isCurrentTurn? 'active-turn': ''}`}
@@ -59,14 +64,14 @@ function PlayerBoard({player, isCurrentTurn, turnStep, heldCard, onCardClick }){
             <p>{currentScorePlayer(player)}</p>
             <CardGrid
                 grid = {player.grid}
-                isInteractive = {true}
-                onCardClick={(cardId)=> onCardClick(player.id, cardId)}
+                isInteractive = {canInteractWithGrid}
+                onCardClick={(cardId) => canInteractWithGrid && onCardClick(player.id, cardId)}            
             />
         </div>
     );
 
 }
-function OpponentsArea({ ops, activePlayerId, topDiscard, onCardClick }){
+function OpponentsArea({ ops, activePlayerId, phase, onCardClick }){
     // rendering of opponents board 
     return (
         <div className="opponents-row">
@@ -74,6 +79,7 @@ function OpponentsArea({ ops, activePlayerId, topDiscard, onCardClick }){
                 <PlayerBoard
                     key={player.id}
                     player={player}
+                    phase = {phase}
                     isCurrentTurn={player.id === activePlayerId}
                     onCardClick={onCardClick}
                 />
@@ -85,10 +91,11 @@ function CenterBoard({drawCount, topDiscard, heldCard, onDrawDeck, onDrawDiscard
     // deck Pile (clickable when the turn is draw state)
     // discard Pile (clickabe to draw or discardd)
     // active card Slot (held card)
+    const canDiscardHeld = turnStep === "RESOLVE" && !drewFromDiscardPile;    
     const handleDiscardClick = () => {
         if(turnStep === "DRAW"){
             onDrawDiscard();
-        }else if (turnStep === "RESOLVE"){
+        }else if(canDiscardHeld){
             onDiscardHeld();
         }
     };
@@ -106,7 +113,7 @@ function CenterBoard({drawCount, topDiscard, heldCard, onDrawDeck, onDrawDiscard
             {/* Discard Pile */}
             <Card
                 card={topDiscard}
-                isInteractive={turnStep === "DRAW" || turnStep === "RESOLVE"}
+                isInteractive={turnStep === "DRAW" || canDiscardHeld}
                 onClick={handleDiscardClick}
             />
 
@@ -115,11 +122,12 @@ function CenterBoard({drawCount, topDiscard, heldCard, onDrawDeck, onDrawDiscard
         </div>
     );
 }
-function CurrentPlayerArea({player, activePlayerId, topDiscard, onCardClick}){
+function CurrentPlayerArea({player, activePlayerId, phase, onCardClick}){
     //YOUR BOARD 
     return (
     <PlayerBoard
             player={player}
+            phase = {phase}
             isCurrentTurn = {player.id === activePlayerId}
             onCardClick={onCardClick}
         />
@@ -269,6 +277,7 @@ function GameContainer(){
                 <div className="seat seat-me">
                     <PlayerBoard
                         player={localPlayer}
+                        phase = {gameState.phase}
                         isCurrentTurn={localPlayer.id === activePlayerId}
                         onCardClick={handleCardClick}
                     />
@@ -278,6 +287,7 @@ function GameContainer(){
                     <div key={op.id} className={`seat seat-opp-${idx + 1}`}>
                         <PlayerBoard
                             player={op}
+                            phase = {gameState.phase}
                             isCurrentTurn={op.id === activePlayerId}
                             onCardClick={handleCardClick}
                         />
