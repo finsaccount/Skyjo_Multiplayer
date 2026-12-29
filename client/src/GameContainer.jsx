@@ -51,11 +51,15 @@ function CardGrid({grid, isInteractive, onCardClick}){
 }
 function PlayerBoard({player, isCurrentTurn, turnStep, phase, onCardClick }){
     // passing grid data to CardGrid
+    const isLocalPlayer = player.id === playerId;
     const canInteractWithGrid =
+    (phase === "SETUP" &&
+        isLocalPlayer &&
+        player.grid.flat().filter(c => c.isFaceUp).length < 2) ||
+    ((phase === "PLAYING" || phase === "FINAL_TURN") &&
+        isLocalPlayer &&
         isCurrentTurn &&
-        ((phase === "SETUP" && player.grid.flat().filter(c => c.isFaceUp).length < 2) ||
-            ((phase === "PLAYING" || phase === "FINAL_TURN") &&
-                (turnStep === "RESOLVE" || turnStep === "FLIP_ONE")));    
+        (turnStep === "RESOLVE" || turnStep === "FLIP_ONE"));    
     return (
         <div 
             className={`playerBoard ${isCurrentTurn? 'active-turn': ''}`}
@@ -87,7 +91,7 @@ function OpponentsArea({ ops, activePlayerId, phase, onCardClick }){
         </div>
     );
 }
-function CenterBoard({drawCount, topDiscard, heldCard, onDrawDeck, onDrawDiscard, onDiscardHeld, turnStep}){
+function CenterBoard({drawCount, topDiscard, heldCard, onDrawDeck, onDrawDiscard, onDiscardHeld, turnStep, drewFromDiscardPile}){
     // deck Pile (clickable when the turn is draw state)
     // discard Pile (clickabe to draw or discardd)
     // active card Slot (held card)
@@ -258,6 +262,7 @@ function GameContainer(){
                         drawCount={gameState.drawCount}
                         topDiscard={topDiscard}
                         heldCard={gameState.heldCard}
+                        drewFromDiscardPile={gameState.drewFromDiscardPile}
                         onDrawDeck={() => socket.emit(
                             'player_action',
                             { roomId, type: 'DRAW_DECK' }
