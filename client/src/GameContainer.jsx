@@ -77,7 +77,7 @@ function CardGrid({grid, isInteractive, isCardInteractive, onCardClick}){
                     <Card
                         key={card.id}
                         card={card}
-                        isInteractive = {isInteractive}
+                        isInteractive = {cardCanClick}
                         onClick = {onCardClick}
                     />
                     );
