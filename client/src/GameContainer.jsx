@@ -352,7 +352,7 @@ function GameContainer(){
                     ))}
                 </div>
 
-                <CenterLane
+                <CenterBoard
                     drawCount={gameState.drawCount}
                     topDiscard={topDiscard}
                     heldCard={gameState.heldCard}
