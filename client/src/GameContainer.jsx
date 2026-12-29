@@ -283,6 +283,7 @@ function GameContainer(){
                     <PlayerBoard
                         player={localPlayer}
                         phase = {gameState.phase}
+                        turnStep = {gameState.turnStep}
                         isCurrentTurn={localPlayer.id === activePlayerId}
                         onCardClick={handleCardClick}
                     />
@@ -293,6 +294,7 @@ function GameContainer(){
                         <PlayerBoard
                             player={op}
                             phase = {gameState.phase}
+                            turnStep = {gameState.turnStep}
                             isCurrentTurn={op.id === activePlayerId}
                             onCardClick={handleCardClick}
                         />
