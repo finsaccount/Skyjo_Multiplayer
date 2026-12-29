@@ -292,6 +292,7 @@ function GameContainer(){
                 {opponents.map((op, idx) => (
                     <div key={op.id} className={`seat seat-opp-${idx + 1}`}>
                         <PlayerBoard
+                            key={op.id}
                             player={op}
                             phase = {gameState.phase}
                             turnStep = {gameState.turnStep}
