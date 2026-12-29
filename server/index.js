@@ -4,7 +4,7 @@ import { Server } from 'socket.io';
 import cors from 'cors';
 import {
     initializeGame, flipInitialCard, drawFromDeck, drawFromDiscard,
-    swapWithBoardCard, discardHeldCard, flipBoardCard, startNextRound
+    swapWithBoardCard, discardHeldCard, flipBoardCard, startNextRound, roundScore
 } from '../shared/utils/skyjoRules.js';
 
 const allowedOrigins = [
@@ -41,7 +41,79 @@ function sanitizeState(gameState) {
     });
     return clean;
 }
+export function computeBotMove(gameState, bot){
+    const botGrid = bot.grid.flat().filter((c)=>!c.isRemoved);
+    const firstFaceDown = botGrid.find((c)=>!c.isFaceUp);
+    const faceUpCards = botGrid.filter((c)=>c.isFaceUp);
+    // SetUp
+    if(gameState.phase === "SETUP"){
+        if(!firstFaceDown) return gameState;
+        return flipInitialCard(gameState, bot.id, firstFaceDown.id);
+    }
+    if(gameState.phase !== "PLAYING" && gameState.phase !== "FINAL_TURN") return gameState;
+    // Draw if top discard <=1, otherwise draw from Deck
+    if(gameState.turnStep === "DRAW"){
+        const topDiscard = gameState.discardPile[gameState.discardPile.length-1];
+        if(topDiscard && topDiscard.value <= 1){
+            return drawFromDiscard(gameState);
+        }
+        return drawFromDeck(gameState);
+    }
+    //resolve swap if held<=2, else discard & flip 
+    if(gameState.turnStep === "RESOLVE" && gameState.heldCard){
+        if(gameState.heldCard.value<=2){
+            const highestFaceUp = [...faceUpCards].sort((a,b)=>b.value-a.value)[0];
+            const target = highestFaceUp || firstFaceDown;
+            if(target){
+                return swapWithBoardCard(gameState, bot.id, target.id);
+            }
+        }
+        if(!gameState.drewFromDiscardPile){
+            return discardHeldCard(gameState);
+        }
+        // draw from discard & value > 2, swap into grid 
+        if(firstFaceDown){
+            return flipBoardCard(gameState, bot.id, firstFaceDown.id);
+        }
+    }
+    // flip_one: flip first face-down card
+    if(gameState.turnStep === "FLIP_ONE" && firstFaceDown){
+        return flipBoardCard(gameState, bot.id, firstFaceDown.id);
+    }
+    return gameState;
+}
 
+function scheduleBotMove(roomId){
+    const room = rooms[roomId];
+    if(!room || !room.gameState) return;
+    if(room.botTimer){
+        clearTimeout(room.botTimer);
+        room.botTimer = null;
+    }
+    const state = room.gameState;
+    if(state.phase === "ROUND_OVER" || state.phase === "GAME_OVER") return;
+    const actingBot = null;
+    if(state.phase === "SETUP"){
+        //finding a bot w/ fewer than 2 face-up cards
+        actingBot = state.players.find(p => p.isBot && p.grid.flat().filter(c => !c.isRemoved && c.isFaceUp).length < 2);
+    }else{
+        const activePlayer = state.players[state.currentPlayerIndex];
+        if(activePlayer && activePlayer.isBot){
+            actingBot = activePlayer;
+        }
+    }
+    if(!actingBot) return;
+    room.botTimer = setTimeout(()=>{
+        const currentRoom = rooms[roomId];
+        if(!currentRoom || !currentRoom.gameState) return;
+        const nextState = computeBotMove(currentRoom.gameState, actingBot);
+        if(nextState !== currentRoom.gameState){
+            currentRoom.gameState = nextState;
+            broadcastGameState(roomId);
+        }
+        scheduleBotMove(roomId);
+    }, 650);
+}
 function broadcastGameState(roomId) {
     const room = rooms[roomId];
     if (!room || !room.gameState) return;
@@ -118,14 +190,16 @@ io.on('connection', (socket) => {
         if (!room || room.players.length < 2) return;
         room.gameState = initializeGame(room.players);
         broadcastGameState(roomId);
+        scheduleBotMove(roomId);
     });
     socket.on('add_bot', (roomId) => {
         const room = rooms[roomId];
         if (!room || room.gameState) return;
         room.players.push({
-            id: `bot_${Date.now()}`,
+            id: `bot_${Date.now()}_${room.players.length}`,
             socketId: null,
             name: `Bot ${room.players.length}`,
+            isBot: true,
             disconnected: false
         });
         io.to(roomId).emit('room_update', room.players);
@@ -166,6 +240,7 @@ io.on('connection', (socket) => {
         }
 
         broadcastGameState(roomId);
+        scheduleBotMove(roomId);
     });
     
 });

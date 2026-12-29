@@ -4,15 +4,6 @@
  */
 import { createDeck, shuffleDeck } from "./cards.js";
 
-// const GameState = {
-//     phase: "SETUP", // LOBBY -> SetUp (flip 2) -> Play (Repeat) -> Final_Turn -> Scoring (Round Over) -> CheckScore (if ___ -> Game over, else-> SetUp) -> GAME_OVER
-//     turnStep: "DRAW", // Draw (deck or discard) | RESOLVING (swap or discard+Flip) | Resolve (any columns)
-//     players: [Player, Player], // will need to add multi (more than 2, maybe helper function?)
-//     currentPlayerIndex: 0, //start with player 1, will need to add for change in SetUp (after flip 2 cards on each board)
-//     drawPile: [Card],
-//     discardPile: [Card],
-//     heldCard: null //card currently drawn and awaiting to be in discard or players board 
-// }; 
 
 function createPlayer(id, name, deck){
     return {
@@ -227,6 +218,7 @@ export function currentScorePlayer(player){
     let currentScore = player.grid.flat().filter((c) => c.isFaceUp && !c.isRemoved).reduce((sum, c)=>sum+c.value,0);
     return currentScore;
 }
+
 export function startNextRound(gameState){
     const deck = shuffleDeck(createDeck());
     const nextState = structuredClone(gameState);
