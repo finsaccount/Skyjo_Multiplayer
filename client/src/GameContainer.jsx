@@ -291,6 +291,15 @@ function GameContainer(){
     const isLocalTurn = activePlayer?.id === localPlayer.id;
     const localFaceUpCount = localPlayer.grid.flat().filter((c) => !c.isRemoved && c.isFaceUp).length;
     const handleCardClick = (clickedPlayerId, cardId) => {
+        console.log("board card clicked", {
+            clickedPlayerId,
+            localPlayerId: playerId,
+            cardId,
+            phase: gameState.phase,
+            turnStep: gameState.turnStep,
+            activePlayerId:
+            gameState.players[gameState.currentPlayerIndex]?.id
+        });
         if (clickedPlayerId !== localPlayer.id) return; // Can only click your own board
 
         if (gameState.phase === "SETUP") {
